@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>家族のグループへの招待｜ここから防災</title>
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;max-width:520px;margin:0 auto;padding:32px 20px;line-height:1.7;color:#1a2233;background:#fff}
+h1{font-size:1.4rem;margin:0 0 12px} p{margin:0 0 16px}
+.open{display:block;text-align:center;background:#1d4f91;color:#fff;text-decoration:none;font-weight:700;font-size:1.1rem;padding:16px;border-radius:14px;margin:24px 0 12px}
+.sub{display:block;text-align:center;color:#1d4f91;padding:12px}
+.id{font-size:1.2rem;letter-spacing:.12em;font-weight:700}
+.note{font-size:.9rem;color:#5a6475}
+</style></head><body>
+<main id="ok" hidden>
+<h1 id="who">家族のグループへの招待</h1>
+<p>「ここから防災」で開くと、家族のグループに招待できます。</p>
+<a class="open" id="open" href="#">ここから防災で開く</a>
+<a class="sub" href="https://apps.apple.com/jp/app/id6839888211">アプリを入れる（App Store）</a>
+<p class="note">開けないときは、アプリの「家族を招待」→「IDを入力する」で次のIDを入力します。</p>
+<p class="id" id="id"></p>
+</main>
+<main id="bad" hidden>
+<h1>このリンクは使えません</h1>
+<p>リンクが途中で切れているかもしれません。もう一度送ってもらってください。</p>
+</main>
+<script>
+(function () {
+  var abc = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  var q = new URLSearchParams(location.hash.replace(/^#/, ""));
+  var id = (q.get("i") || "").toUpperCase();
+  var name = (q.get("n") || "").trim().slice(0, 20);
+  var valid = id.length === 12 && id.split("").every(function (c) { return abc.indexOf(c) >= 0; });
+  if (!valid) { document.getElementById("bad").hidden = false; return; }
+  var app = "kokokara://family/add?i=" + encodeURIComponent(id) + (name ? "&n=" + encodeURIComponent(name) : "");
+  document.getElementById("open").href = app;
+  document.getElementById("id").textContent = id.slice(0, 4) + "-" + id.slice(4, 8) + "-" + id.slice(8);
+  if (name) document.getElementById("who").textContent = name + "さんを家族に招待";
+  document.getElementById("ok").hidden = false;
+})();
+</script>
+</body></html>

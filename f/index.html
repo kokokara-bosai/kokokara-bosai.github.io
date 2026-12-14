@@ -35,7 +35,7 @@ h1{font-size:1.4rem;margin:0 0 12px} p{margin:0 0 16px}
   var app = "kokokara://family/add?i=" + encodeURIComponent(id) + (name ? "&n=" + encodeURIComponent(name) : "");
   document.getElementById("open").href = app;
   document.getElementById("id").textContent = id.slice(0, 4) + "-" + id.slice(4, 8) + "-" + id.slice(8);
-  if (name) document.getElementById("who").textContent = name + "さんを家族に招待";
+  if (name) document.getElementById("who").textContent = name + (/(さん|様|さま|ちゃん|くん|君)$/.test(name) ? "" : "さん") + "を家族に招待";
   document.getElementById("ok").hidden = false;
 })();
 </script>

@@ -98,14 +98,27 @@
       if (root.hasErrors) throw root.errors[0];
       const tag = root.records[0].recordChangeTag;
       log('試しの記録を作りました', 'ok');
-      const share = await db.saveRecords([{
-        recordType: 'cloudkit.share',
-        fields: {},
-        zoneID: zoneID,
-        forRecord: { recordName: name, recordChangeTag: tag, zoneID: zoneID },
-        publicPermission: 'NONE'
-      }], { zoneID: zoneID });
-      if (share.hasErrors) throw share.errors[0];
+      // The share type's name as CloudKit JS spells it, then as the web
+      // services reference spells it; the first that works is enough.
+      const types = [...new Set([
+        (CloudKit.ShareRecordType && CloudKit.ShareRecordType.NAME) || 'cloudkit.share',
+        'cloudkit.share', 'cloudKit.share'])];
+      let done = false, last = null;
+      for (const type of types) {
+        try {
+          const share = await db.saveRecords([{
+            recordType: type,
+            fields: {},
+            zoneID: zoneID,
+            forRecord: { recordName: name, recordChangeTag: tag, zoneID: zoneID },
+            publicPermission: 'NONE'
+          }], { zoneID: zoneID });
+          if (share.hasErrors) { last = share.errors[0]; continue; }
+          done = true;
+          break;
+        } catch (e) { last = e; }
+      }
+      if (!done) throw last;
       log('共有を作りました。CloudKit Console の開発環境の Record Types に「cloudkit.share」が出ていれば完了です。続けて「Deploy Schema Changes」で本番へ反映してください。', 'ok');
     } catch (e) {
       log('作れませんでした：' + why(e), 'ng');

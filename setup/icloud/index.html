@@ -83,21 +83,26 @@
       const z = await db.saveRecordZones([{ zoneName: ZONE }]);
       if (z.hasErrors) throw z.errors[0];
       log('試しの場所を作りました', 'ok');
+      // The zone goes on each record and in the options as a zone ID (a
+      // bare zoneName put the record in the default zone).
+      const zoneID = { zoneName: ZONE };
+      const name = 'setup-' + Date.now();
       const root = await db.saveRecords([{
         recordType: 'FamilyItem',
-        recordName: 'setup-root',
-        fields: { kind: { value: 'setup' }, payload: { value: '{}' } },
-        createShortGUID: true
-      }], { zoneName: ZONE });
+        recordName: name,
+        zoneID: zoneID,
+        fields: { kind: { value: 'setup' }, payload: { value: '{}' } }
+      }], { zoneID: zoneID });
       if (root.hasErrors) throw root.errors[0];
       const tag = root.records[0].recordChangeTag;
       log('試しの記録を作りました', 'ok');
       const share = await db.saveRecords([{
         recordType: 'cloudkit.share',
         fields: {},
-        forRecord: { recordName: 'setup-root', recordChangeTag: tag },
+        zoneID: zoneID,
+        forRecord: { recordName: name, recordChangeTag: tag, zoneID: zoneID },
         publicPermission: 'NONE'
-      }], { zoneName: ZONE });
+      }], { zoneID: zoneID });
       if (share.hasErrors) throw share.errors[0];
       log('共有を作りました。CloudKit Console の開発環境の Record Types に「cloudkit.share」が出ていれば完了です。続けて「Deploy Schema Changes」で本番へ反映してください。', 'ok');
     } catch (e) {

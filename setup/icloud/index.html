@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>iCloud の準備（運営用）</title>
+<style>
+  body { font-family: -apple-system, "Hiragino Sans", sans-serif; margin: 0; padding: 20px; color: #1b1b1f; line-height: 1.6; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  p.note { color: #555; font-size: 14px; }
+  label { display: block; font-weight: 600; margin: 16px 0 6px; }
+  input { width: 100%; box-sizing: border-box; font-size: 16px; padding: 12px; border: 1px solid #bbb; border-radius: 10px; }
+  button { margin-top: 16px; width: 100%; font-size: 17px; padding: 14px; border: 0; border-radius: 12px; background: #1f5fad; color: #fff; }
+  button:disabled { background: #9db5d6; }
+  #signin, #signout { margin-top: 12px; min-height: 44px; }
+  ol#log { padding-left: 20px; font-size: 15px; }
+  .ok { color: #1b7a35; } .ng { color: #b3261e; }
+</style>
+</head>
+<body>
+<h1>iCloud の準備（運営用・1回だけ）</h1>
+<p class="note">「ここから防災」の家族の共有に必要な型を、iCloud の開発環境に1つ作ります。作るのは試しの記録1件とその共有だけで、家族の情報は使いません。トークンは保存しません。</p>
+
+<label for="token">API トークン（CloudKit Console の開発環境で作ったもの）</label>
+<input id="token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼り付けてください">
+<button id="start">1. サインインの準備</button>
+<div id="signin"></div>
+<div id="signout"></div>
+<button id="make" disabled>2. 共有の型を作る</button>
+<ol id="log"></ol>
+
+<script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js"></script>
+<script>
+(function () {
+  const CONTAINER = 'iCloud.jp.bosaiapp.mobile';
+  const ZONE = 'SchemaSetup';
+  const log = (text, cls) => {
+    const li = document.createElement('li');
+    li.textContent = text;
+    if (cls) li.className = cls;
+    document.getElementById('log').appendChild(li);
+  };
+  const why = (e) => {
+    if (!e) return '不明';
+    return [e.ckErrorCode, e.serverErrorCode, e.reason, e.message].filter(Boolean).join(' / ');
+  };
+  let container = null;
+
+  document.getElementById('start').addEventListener('click', async () => {
+    const token = document.getElementById('token').value.trim();
+    if (!token) { log('トークンを貼り付けてください', 'ng'); return; }
+    try {
+      CloudKit.configure({
+        containers: [{
+          containerIdentifier: CONTAINER,
+          apiTokenAuth: { apiToken: token, persist: false,
+            signInButton: { id: 'signin', theme: 'black' },
+            signOutButton: { id: 'signout', theme: 'black' } },
+          environment: 'development'
+        }]
+      });
+      container = CloudKit.getDefaultContainer();
+      const user = await container.setUpAuth();
+      if (user) { ready(); return; }
+      log('表示された「Sign in with Apple ID」を押して、サインインしてください');
+      container.whenUserSignsIn().then(ready).catch((e) => log('サインインできませんでした：' + why(e), 'ng'));
+    } catch (e) {
+      log('準備できませんでした：' + why(e), 'ng');
+    }
+  });
+
+  function ready() {
+    log('サインインしました', 'ok');
+    document.getElementById('make').disabled = false;
+  }
+
+  document.getElementById('make').addEventListener('click', async () => {
+    const button = document.getElementById('make');
+    button.disabled = true;
+    const db = container.privateCloudDatabase;
+    try {
+      const z = await db.saveRecordZones([{ zoneName: ZONE }]);
+      if (z.hasErrors) throw z.errors[0];
+      log('試しの場所を作りました', 'ok');
+      const root = await db.saveRecords([{
+        recordType: 'FamilyItem',
+        recordName: 'setup-root',
+        fields: { kind: { value: 'setup' }, payload: { value: '{}' } },
+        createShortGUID: true
+      }], { zoneName: ZONE });
+      if (root.hasErrors) throw root.errors[0];
+      const tag = root.records[0].recordChangeTag;
+      log('試しの記録を作りました', 'ok');
+      const share = await db.saveRecords([{
+        recordType: 'cloudkit.share',
+        fields: {},
+        forRecord: { recordName: 'setup-root', recordChangeTag: tag },
+        publicPermission: 'NONE'
+      }], { zoneName: ZONE });
+      if (share.hasErrors) throw share.errors[0];
+      log('共有を作りました。CloudKit Console の開発環境の Record Types に「cloudkit.share」が出ていれば完了です。続けて「Deploy Schema Changes」で本番へ反映してください。', 'ok');
+    } catch (e) {
+      log('作れませんでした：' + why(e), 'ng');
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

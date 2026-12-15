@@ -91,7 +91,9 @@
         recordType: 'FamilyItem',
         recordName: name,
         zoneID: zoneID,
-        fields: { kind: { value: 'setup' }, payload: { value: '{}' } }
+        fields: { kind: { value: 'setup' }, payload: { value: '{}' } },
+        // A shared record needs its short link (shortGUID) made with it.
+        createShortGUID: true
       }], { zoneID: zoneID });
       if (root.hasErrors) throw root.errors[0];
       const tag = root.records[0].recordChangeTag;
